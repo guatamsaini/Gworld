@@ -1,0 +1,9 @@
+{
+  "appId": "com.gworld.moneymanager",
+  "appName": "Gworld",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#7c3aed",
+    "allowMixedContent": true
+  }
+}
