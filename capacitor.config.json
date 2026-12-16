@@ -1,6 +1,6 @@
 {
-  "appId": "com.gworld.moneymanager",
-  "appName": "Gworld",
+  "appId": "com.fouramclub.financemanager",
+  "appName": "4Am Club",
   "webDir": "www",
   "android": {
     "backgroundColor": "#f7f5fb",
