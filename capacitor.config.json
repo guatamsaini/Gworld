@@ -3,7 +3,8 @@
   "appName": "Gworld",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#7c3aed",
-    "allowMixedContent": true
+    "backgroundColor": "#f7f5fb",
+    "allowMixedContent": true,
+    "adjustMarginsForEdgeToEdge": "disable"
   }
 }
