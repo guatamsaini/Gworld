@@ -1589,7 +1589,11 @@
             accounts.forEach(a => {
                 const bal = Number(a.balance || 0);
                 const nature = getAccountNature(a);
-                groupTotals[a.group] = (groupTotals[a.group] || 0) + bal;
+                if (a.group === 'others') {
+                    groupTotals[a.group] = (groupTotals[a.group] || 0) + (nature === 'liability' ? -bal : bal);
+                } else {
+                    groupTotals[a.group] = (groupTotals[a.group] || 0) + bal;
+                }
                 if (nature === 'asset') totalAssets += bal;
                 else if (nature === 'liability') totalLiabilities += bal;
                 // insurance_term ('expense') is excluded from Assets & Liabilities net worth
@@ -1673,12 +1677,15 @@
                 accGrid.innerHTML = accounts.map(acc => {
                     const grp = ACCOUNT_GROUPS[acc.group] || ACCOUNT_GROUPS.accounts;
                     const nature = getAccountNature(acc);
+                    const bal = Number(acc.balance || 0);
                     const badgeStyle = nature === 'liability'
-                        ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
+                        ? (bal < 0 ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300')
                         : nature === 'expense'
                             ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
                             : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
-                    const badgeLabel = nature === 'liability' ? 'Liability' : nature === 'expense' ? 'Expense Only' : 'Asset';
+                    const badgeLabel = nature === 'liability'
+                        ? (bal < 0 ? 'Credit Surplus' : 'Liability')
+                        : nature === 'expense' ? 'Expense Only' : 'Asset';
                     return `
                         <button onclick="openEditAccountModal('${acc.id}')" class="text-left bg-white dark:bg-gworld-darkCard rounded-squircle p-4 border border-purple-100/80 dark:border-gworld-darkBorder cashew-shadow hover:border-violet-400 transition group">
                             <div class="flex items-center justify-between mb-3 gap-2">
@@ -1689,7 +1696,7 @@
                             </div>
                             <p class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">${esc(acc.name)}</p>
                             <p class="text-[10px] font-semibold text-slate-400 truncate">${grp.label}</p>
-                            <p class="text-lg font-extrabold tracking-tight mt-1">${fmtMoney(acc.balance)}</p>
+                            <p class="text-lg font-extrabold tracking-tight mt-1">${fmtMoney(bal)}</p>
                         </button>
                     `;
                 }).join('');
@@ -2648,12 +2655,19 @@
             const wsAccounts = state.accounts.filter(a => a.workspace === ws);
             const fallbackAccounts = wsAccounts.length ? wsAccounts : state.accounts;
 
+            const formatAccOpt = (a, showWs) => {
+                const nat = getAccountNature(a);
+                const tag = nat === 'liability' ? 'Liability' : nat === 'expense' ? 'Expense' : 'Asset';
+                const wsPart = showWs ? ` • ${a.workspace}` : '';
+                return `${a.icon} ${esc(a.name)} (${fmtMoney(a.balance)} • ${tag}${wsPart})`;
+            };
+
             const accSel = document.getElementById('txSheetAccountInput');
-            accSel.innerHTML = fallbackAccounts.map(a => `<option value="${a.id}">${a.icon} ${esc(a.name)} (${fmtMoney(a.balance)})</option>`).join('');
+            accSel.innerHTML = fallbackAccounts.map(a => `<option value="${a.id}">${formatAccOpt(a, false)}</option>`).join('');
 
             const destCandidates = isPersonalOnly ? state.accounts.filter(a => a.workspace === 'personal') : state.accounts;
             const destSel = document.getElementById('txSheetDestAccountInput');
-            destSel.innerHTML = destCandidates.map(a => `<option value="${a.id}">${a.icon} ${esc(a.name)}${isPersonalOnly ? '' : ' [' + a.workspace + ']'}</option>`).join('');
+            destSel.innerHTML = destCandidates.map(a => `<option value="${a.id}">${formatAccOpt(a, !isPersonalOnly)}</option>`).join('');
             if (destCandidates.length > 1) destSel.selectedIndex = 1;
 
             const jarCandidates = isPersonalOnly ? state.jars.filter(j => j.workspace === 'personal') : state.jars;
@@ -3068,20 +3082,19 @@
             const srcNature = getAccountNature(srcAcc);
 
             if (type === 'expense') {
-                if (srcNature === 'liability') {
-                    // Spending on Credit Card / Loan increases amount owed
+                if (srcNature === 'liability' || srcNature === 'expense') {
+                    // Spending on Credit Card / Loan increases amount owed; Term Insurance tracks expense total
                     srcAcc.balance = Number(srcAcc.balance) + amount;
                 } else if (srcNature === 'asset') {
                     srcAcc.balance = Number(srcAcc.balance) - amount;
                 }
-                // If insurance_term ('expense'), acts purely as expense record without reducing an asset account
                 if (jarId) {
                     const jar = state.jars.find(j => j.id === jarId);
                     if (jar) jar.current = Number(jar.current) - amount;
                 }
             } else if (type === 'income') {
                 if (srcNature === 'liability') {
-                    srcAcc.balance = Math.max(0, Number(srcAcc.balance) - amount);
+                    srcAcc.balance = Number(srcAcc.balance) - amount;
                 } else if (srcNature === 'asset') {
                     srcAcc.balance = Number(srcAcc.balance) + amount;
                 }
@@ -3098,10 +3111,10 @@
                 if (destAcc) {
                     const destNature = getAccountNature(destAcc);
                     if (srcNature === 'liability') srcAcc.balance = Number(srcAcc.balance) + amount;
-                    else if (srcNature === 'asset') srcAcc.balance = Number(srcAcc.balance) - amount;
+                    else srcAcc.balance = Number(srcAcc.balance) - amount;
 
-                    if (destNature === 'liability') destAcc.balance = Math.max(0, Number(destAcc.balance) - amount);
-                    else if (destNature === 'asset') destAcc.balance = Number(destAcc.balance) + amount;
+                    if (destNature === 'liability') destAcc.balance = Number(destAcc.balance) - amount;
+                    else destAcc.balance = Number(destAcc.balance) + amount;
                 }
             } else if (type === 'jar_deposit') {
                 if (!jarId) {
@@ -3149,7 +3162,7 @@
 
             if (tx.type === 'expense') {
                 if (srcAcc) {
-                    if (srcNature === 'liability') srcAcc.balance = Math.max(0, Number(srcAcc.balance) - amt);
+                    if (srcNature === 'liability' || srcNature === 'expense') srcAcc.balance = Number(srcAcc.balance) - amt;
                     else if (srcNature === 'asset') srcAcc.balance = Number(srcAcc.balance) + amt;
                 }
                 if (jar) jar.current = Number(jar.current) + amt;
@@ -3161,12 +3174,12 @@
                 if (jar) jar.current = Math.max(0, Number(jar.current) - amt);
             } else if (tx.type === 'transfer') {
                 if (srcAcc) {
-                    if (srcNature === 'liability') srcAcc.balance = Math.max(0, Number(srcAcc.balance) - amt);
-                    else if (srcNature === 'asset') srcAcc.balance = Number(srcAcc.balance) + amt;
+                    if (srcNature === 'liability') srcAcc.balance = Number(srcAcc.balance) - amt;
+                    else srcAcc.balance = Number(srcAcc.balance) + amt;
                 }
                 if (destAcc) {
                     if (destNature === 'liability') destAcc.balance = Number(destAcc.balance) + amt;
-                    else if (destNature === 'asset') destAcc.balance = Number(destAcc.balance) - amt;
+                    else destAcc.balance = Number(destAcc.balance) - amt;
                 }
             } else if (tx.type === 'jar_deposit') {
                 if (srcAcc && srcNature === 'asset') srcAcc.balance = Number(srcAcc.balance) + amt;
