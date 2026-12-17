@@ -10,10 +10,13 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -24,7 +27,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 import com.google.android.gms.auth.UserRecoverableAuthException;
 import com.google.android.gms.common.AccountPicker;
 import java.io.File;
@@ -44,6 +49,8 @@ public class MainActivity extends BridgeActivity {
     private static final int LIGHT_BG = Color.parseColor("#f7f5fb");
     private static final int DARK_BG = Color.parseColor("#0e0d12");
 
+    private static long lastRendererRecoveryMs = 0L;
+
     private final ExecutorService driveExecutor = Executors.newSingleThreadExecutor();
 
     private OnBackPressedCallback webBackCallback;
@@ -55,6 +62,7 @@ public class MainActivity extends BridgeActivity {
 
     private byte[] pendingExportBytes;
     private String pendingDriveEmail;
+    private boolean lastKnownDark;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -123,10 +131,11 @@ public class MainActivity extends BridgeActivity {
             }
         );
 
-        boolean initialDark =
+        lastKnownDark =
             (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
 
-        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        Bridge activeBridge = getBridge();
+        WebView webView = activeBridge != null ? activeBridge.getWebView() : null;
         if (webView != null) {
             if (webView.getParent() instanceof View) {
                 rootContainer = (View) webView.getParent();
@@ -145,26 +154,77 @@ public class MainActivity extends BridgeActivity {
             });
             ViewCompat.requestApplyInsets(rootContainer);
 
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                try {
+                    webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+                } catch (Exception ignored) {}
+            }
+
             webView.addJavascriptInterface(new GworldNativeBridge(), "GworldNative");
         }
 
-        applySystemBarAppearance(initialDark);
+        if (activeBridge != null) {
+            activeBridge.addWebViewListener(new WebViewListener() {
+                @Override
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    if (view != null && view.getParent() instanceof ViewGroup) {
+                        try {
+                            ((ViewGroup) view.getParent()).removeView(view);
+                        } catch (Exception ignored) {}
+                    }
+                    if (!isFinishing() && !isDestroyed()) {
+                        long now = SystemClock.elapsedRealtime();
+                        if (now - lastRendererRecoveryMs > 2000L) {
+                            lastRendererRecoveryMs = now;
+                            runOnUiThread(() -> {
+                                if (!isFinishing() && !isDestroyed()) {
+                                    recreate();
+                                }
+                            });
+                        }
+                    }
+                    return true;
+                }
+            });
+        }
+
+        applySystemBarAppearance(lastKnownDark);
 
         webBackCallback = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                WebView currentWebView = getBridge() != null ? getBridge().getWebView() : null;
+                WebView currentWebView = getWebViewSafe();
                 if (currentWebView != null) {
-                    currentWebView.evaluateJavascript("window.__gworldHandleBack && window.__gworldHandleBack()", null);
+                    evaluateJsSafe(currentWebView, "window.__gworldHandleBack && window.__gworldHandleBack()");
                 }
             }
         };
         getOnBackPressedDispatcher().addCallback(this, webBackCallback);
 
-        SharedPreferences prefs = DriveBackupHelper.getPrefs(this);
-        if (prefs.getBoolean(DriveBackupHelper.KEY_AUTO_BACKUP, false)
-            && !prefs.getString(DriveBackupHelper.KEY_ACCOUNT_EMAIL, "").isEmpty()) {
-            DriveBackupWorker.scheduleNextNightlyBackup(this);
+        try {
+            SharedPreferences prefs = DriveBackupHelper.getPrefs(this);
+            if (prefs.getBoolean(DriveBackupHelper.KEY_AUTO_BACKUP, false)
+                && !prefs.getString(DriveBackupHelper.KEY_ACCOUNT_EMAIL, "").isEmpty()) {
+                DriveBackupWorker.scheduleNextNightlyBackup(this);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (rootContainer != null) {
+            ViewCompat.requestApplyInsets(rootContainer);
+        }
+        boolean isDark =
+            (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (isDark != lastKnownDark) {
+            lastKnownDark = isDark;
+            applySystemBarAppearance(isDark);
+            WebView currentWebView = getWebViewSafe();
+            if (currentWebView != null) {
+                evaluateJsSafe(currentWebView, "window.__gworldOnSystemThemeChange && window.__gworldOnSystemThemeChange(" + isDark + ")");
+            }
         }
     }
 
@@ -172,15 +232,11 @@ public class MainActivity extends BridgeActivity {
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         boolean isDark = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        lastKnownDark = isDark;
         applySystemBarAppearance(isDark);
-        WebView currentWebView = getBridge() != null ? getBridge().getWebView() : null;
+        WebView currentWebView = getWebViewSafe();
         if (currentWebView != null) {
-            currentWebView.post(() ->
-                currentWebView.evaluateJavascript(
-                    "window.__gworldOnSystemThemeChange && window.__gworldOnSystemThemeChange(" + isDark + ")",
-                    null
-                )
-            );
+            evaluateJsSafe(currentWebView, "window.__gworldOnSystemThemeChange && window.__gworldOnSystemThemeChange(" + isDark + ")");
         }
     }
 
@@ -190,7 +246,31 @@ public class MainActivity extends BridgeActivity {
         driveExecutor.shutdownNow();
     }
 
+    private WebView getWebViewSafe() {
+        if (isFinishing() || isDestroyed()) {
+            return null;
+        }
+        Bridge b = getBridge();
+        return b != null ? b.getWebView() : null;
+    }
+
+    private void evaluateJsSafe(WebView webView, String script) {
+        if (webView == null || isFinishing() || isDestroyed()) {
+            return;
+        }
+        webView.post(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                try {
+                    webView.evaluateJavascript(script, null);
+                } catch (Exception ignored) {}
+            }
+        });
+    }
+
     private void authorizeAndSyncDriveAccount(String email) {
+        if (driveExecutor.isShutdown() || isFinishing() || isDestroyed()) {
+            return;
+        }
         driveExecutor.execute(() -> {
             try {
                 String token = DriveBackupHelper.getAccessToken(this, email);
@@ -228,8 +308,16 @@ public class MainActivity extends BridgeActivity {
                 notifyDriveToast(true, "Connected as " + displayName + " (4Am Club folder ready)");
             } catch (UserRecoverableAuthException authEx) {
                 Intent consentIntent = authEx.getIntent();
-                if (consentIntent != null) {
-                    runOnUiThread(() -> driveConsentLauncher.launch(consentIntent));
+                if (consentIntent != null && !isFinishing() && !isDestroyed()) {
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed()) {
+                            try {
+                                driveConsentLauncher.launch(consentIntent);
+                            } catch (Exception e) {
+                                notifyDriveToast(false, "Unable to open Google authorization");
+                            }
+                        }
+                    });
                 } else {
                     notifyDriveToast(false, "Google Drive authorization needed");
                 }
@@ -261,26 +349,23 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void notifyDriveStatus() {
-        WebView currentWebView = getBridge() != null ? getBridge().getWebView() : null;
+        WebView currentWebView = getWebViewSafe();
         if (currentWebView != null) {
-            String js = "window.__gworldOnDriveStatus && window.__gworldOnDriveStatus(" + buildDriveStatusJson() + ")";
-            currentWebView.post(() -> currentWebView.evaluateJavascript(js, null));
+            evaluateJsSafe(currentWebView, "window.__gworldOnDriveStatus && window.__gworldOnDriveStatus(" + buildDriveStatusJson() + ")");
         }
     }
 
     private void notifyDriveToast(boolean success, String message) {
-        WebView currentWebView = getBridge() != null ? getBridge().getWebView() : null;
+        WebView currentWebView = getWebViewSafe();
         if (currentWebView != null) {
-            String js = "window.__gworldOnDriveToast && window.__gworldOnDriveToast(" + success + ", " + JSONObject.quote(message) + ")";
-            currentWebView.post(() -> currentWebView.evaluateJavascript(js, null));
+            evaluateJsSafe(currentWebView, "window.__gworldOnDriveToast && window.__gworldOnDriveToast(" + success + ", " + JSONObject.quote(message) + ")");
         }
     }
 
     private void notifyBackupCallback(boolean success, String message) {
-        WebView currentWebView = getBridge() != null ? getBridge().getWebView() : null;
+        WebView currentWebView = getWebViewSafe();
         if (currentWebView != null) {
-            String js = "window.__gworldOnBackupResult && window.__gworldOnBackupResult(" + success + ", " + JSONObject.quote(message) + ")";
-            currentWebView.post(() -> currentWebView.evaluateJavascript(js, null));
+            evaluateJsSafe(currentWebView, "window.__gworldOnBackupResult && window.__gworldOnBackupResult(" + success + ", " + JSONObject.quote(message) + ")");
         }
     }
 
@@ -294,6 +379,9 @@ public class MainActivity extends BridgeActivity {
 
     @SuppressWarnings("deprecation")
     private void applySystemBarAppearance(boolean isDark) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
         int bgColor = isDark ? DARK_BG : LIGHT_BG;
         Window window = getWindow();
 
@@ -311,12 +399,10 @@ public class MainActivity extends BridgeActivity {
         }
 
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
-        if (controller != null) {
-            controller.setAppearanceLightStatusBars(!isDark);
-            controller.setAppearanceLightNavigationBars(!isDark);
-        }
+        controller.setAppearanceLightStatusBars(!isDark);
+        controller.setAppearanceLightNavigationBars(!isDark);
 
-        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        WebView webView = getWebViewSafe();
         if (webView != null) {
             webView.setBackgroundColor(bgColor);
         }
@@ -327,7 +413,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void setCanGoBack(boolean canGoBack) {
             runOnUiThread(() -> {
-                if (webBackCallback != null) {
+                if (webBackCallback != null && !isFinishing() && !isDestroyed()) {
                     webBackCallback.setEnabled(canGoBack);
                 }
             });
@@ -335,7 +421,10 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void setTheme(boolean isDark) {
-            runOnUiThread(() -> applySystemBarAppearance(isDark));
+            runOnUiThread(() -> {
+                lastKnownDark = isDark;
+                applySystemBarAppearance(isDark);
+            });
         }
 
         @JavascriptInterface
@@ -356,12 +445,17 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void signInDrive() {
             runOnUiThread(() -> {
-                Intent pickerIntent = AccountPicker.newChooseAccountIntent(
-                    new AccountPicker.AccountChooserOptions.Builder()
-                        .setAllowableAccountsTypes(Collections.singletonList("com.google"))
-                        .build()
-                );
-                accountPickerLauncher.launch(pickerIntent);
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    Intent pickerIntent = AccountPicker.newChooseAccountIntent(
+                        new AccountPicker.AccountChooserOptions.Builder()
+                            .setAllowableAccountsTypes(Collections.singletonList("com.google"))
+                            .build()
+                    );
+                    accountPickerLauncher.launch(pickerIntent);
+                } catch (Exception e) {
+                    notifyDriveToast(false, "Unable to open Google account picker");
+                }
             });
         }
 
@@ -373,7 +467,9 @@ public class MainActivity extends BridgeActivity {
                 .remove(DriveBackupHelper.KEY_DISPLAY_NAME)
                 .remove(DriveBackupHelper.KEY_LAST_BACKUP_ERROR)
                 .apply();
-            DriveBackupWorker.cancelNightlyBackup(MainActivity.this);
+            try {
+                DriveBackupWorker.cancelNightlyBackup(MainActivity.this);
+            } catch (Exception ignored) {}
             notifyDriveStatus();
             notifyDriveToast(true, "Disconnected Google Drive backup");
         }
@@ -384,13 +480,15 @@ public class MainActivity extends BridgeActivity {
                 .edit()
                 .putBoolean(DriveBackupHelper.KEY_AUTO_BACKUP, enabled)
                 .apply();
-            if (enabled) {
-                DriveBackupWorker.scheduleNextNightlyBackup(MainActivity.this);
-                notifyDriveToast(true, "Auto-backup scheduled nightly at 1:00 AM");
-            } else {
-                DriveBackupWorker.cancelNightlyBackup(MainActivity.this);
-                notifyDriveToast(true, "Nightly auto-backup paused");
-            }
+            try {
+                if (enabled) {
+                    DriveBackupWorker.scheduleNextNightlyBackup(MainActivity.this);
+                    notifyDriveToast(true, "Auto-backup scheduled nightly at 1:00 AM");
+                } else {
+                    DriveBackupWorker.cancelNightlyBackup(MainActivity.this);
+                    notifyDriveToast(true, "Nightly auto-backup paused");
+                }
+            } catch (Exception ignored) {}
             notifyDriveStatus();
         }
 
@@ -418,6 +516,9 @@ public class MainActivity extends BridgeActivity {
                 notifyDriveToast(false, "Sign in to Google Drive first");
                 return;
             }
+            if (driveExecutor.isShutdown() || isFinishing() || isDestroyed()) {
+                return;
+            }
             pendingDriveEmail = email;
             driveExecutor.execute(() -> {
                 try {
@@ -427,15 +528,22 @@ public class MainActivity extends BridgeActivity {
                         notifyDriveToast(false, "No backup found in Google Drive 4Am Club folder");
                         return;
                     }
-                    WebView currentWebView = getBridge() != null ? getBridge().getWebView() : null;
+                    WebView currentWebView = getWebViewSafe();
                     if (currentWebView != null) {
-                        String js = "window.__gworldOnDriveRestore && window.__gworldOnDriveRestore(" + JSONObject.quote(backupJson) + ")";
-                        currentWebView.post(() -> currentWebView.evaluateJavascript(js, null));
+                        evaluateJsSafe(currentWebView, "window.__gworldOnDriveRestore && window.__gworldOnDriveRestore(" + JSONObject.quote(backupJson) + ")");
                     }
                 } catch (UserRecoverableAuthException authEx) {
                     Intent consentIntent = authEx.getIntent();
-                    if (consentIntent != null) {
-                        runOnUiThread(() -> driveConsentLauncher.launch(consentIntent));
+                    if (consentIntent != null && !isFinishing() && !isDestroyed()) {
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                try {
+                                    driveConsentLauncher.launch(consentIntent);
+                                } catch (Exception e) {
+                                    notifyDriveToast(false, "Unable to open Google authorization");
+                                }
+                            }
+                        });
                     }
                 } catch (Exception e) {
                     notifyDriveToast(false, "Restore failed: " + e.getMessage());
@@ -446,6 +554,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void shareBackup(String fileName, String jsonContent) {
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 String safeName = sanitizeFileName(fileName);
                 try {
                     File outFile = new File(getCacheDir(), safeName);
@@ -463,8 +572,8 @@ public class MainActivity extends BridgeActivity {
                     Intent sendIntent = new Intent(Intent.ACTION_SEND);
                     sendIntent.setType("application/json");
                     sendIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
-                    sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Gworld Finance Backup");
-                    sendIntent.putExtra(Intent.EXTRA_TEXT, "Private Gworld Personal & Business Finance Backup");
+                    sendIntent.putExtra(Intent.EXTRA_SUBJECT, "4Am Club Finance Backup");
+                    sendIntent.putExtra(Intent.EXTRA_TEXT, "Private 4Am Club Finance Backup");
                     sendIntent.setClipData(ClipData.newUri(getContentResolver(), safeName, contentUri));
                     sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
@@ -497,6 +606,7 @@ public class MainActivity extends BridgeActivity {
 
         private void launchSaveDocument(String safeName, String mimeType, byte[] bytes) {
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 pendingExportBytes = bytes;
                 try {
                     Intent createIntent = new Intent(Intent.ACTION_CREATE_DOCUMENT);

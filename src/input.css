@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.25); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.45); }
+
+.cashew-shadow {
+    box-shadow: 0 10px 30px -10px rgba(76, 29, 149, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
+}
+.dark .cashew-shadow {
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+.glass-bar {
+    box-shadow: 0 8px 24px -6px rgba(76, 29, 149, 0.12);
+}
+
+@keyframes sheetUp {
+    from { transform: translateY(24px); opacity: 0.6; }
+    to { transform: translateY(0); opacity: 1; }
+}
+.animate-sheet {
+    animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.budget-liquid-fill {
+    transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+}
+
+.budget-over-pulse {
+    border: 1px solid rgba(225, 29, 72, 0.35);
+}
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.safe-top-pad {
+    padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-body-pad {
+    padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+}
+.safe-bottom-nav {
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+.safe-bottom-toast {
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+.safe-bottom-sheet {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+}

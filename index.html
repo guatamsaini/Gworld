@@ -10,123 +10,15 @@
     <title>4Am Club — Personal & Business Money Manager</title>
 
     <link id="pwa-manifest" rel="manifest" href="">
-
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        gworld: {
-                            bg: '#f7f5fb',
-                            card: '#ffffff',
-                            pastelLavender: '#ede9fe',
-                            pastelMint: '#d1fae5',
-                            pastelPeach: '#ffedd5',
-                            pastelSky: '#e0f2fe',
-                            pastelRose: '#ffe4e6',
-                            pastelAmber: '#fef3c7',
-                            darkBg: '#0e0d12',
-                            darkCard: '#181621',
-                            darkElevated: '#221f2e',
-                            darkBorder: '#2c283b'
-                        }
-                    },
-                    borderRadius: {
-                        'squircle': '26px',
-                        'pill': '9999px'
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-            overscroll-behavior-y: contain;
-        }
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.25); border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.45); }
-
-        .cashew-shadow {
-            box-shadow: 0 10px 30px -10px rgba(76, 29, 149, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
-        }
-        .dark .cashew-shadow {
-            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
-        }
-
-        .glass-bar {
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-        }
-
-        @keyframes sheetUp {
-            from { transform: translateY(100%); opacity: 0.4; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .animate-sheet {
-            animation: sheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        @keyframes liquidShimmer {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-        .budget-liquid-fill {
-            background-size: 200% 200%;
-            animation: liquidShimmer 3.2s ease-in-out infinite;
-            transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.4s ease;
-        }
-
-        @keyframes budgetPulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.03); }
-        }
-        .budget-over-pulse {
-            animation: budgetPulse 1.8s ease-in-out infinite;
-        }
-
-        input[type=number]::-webkit-inner-spin-button,
-        input[type=number]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-
-        .safe-top-pad {
-            padding-top: env(safe-area-inset-top, 0px);
-        }
-        .safe-body-pad {
-            padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
-        }
-        .safe-bottom-nav {
-            bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-        }
-        .safe-bottom-toast {
-            bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
-        }
-        .safe-bottom-sheet {
-            padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
-        }
-    </style>
+    <link rel="stylesheet" href="styles.css">
+    <script src="lucide.min.js" defer></script>
 </head>
 <body class="bg-gworld-bg text-slate-900 dark:bg-gworld-darkBg dark:text-slate-100 transition-colors duration-200 min-h-screen safe-body-pad">
 
     <!-- ===================================================================== -->
     <!-- TOP HEADER & WORKSPACE SWITCHER                                       -->
     <!-- ===================================================================== -->
-    <header class="sticky top-0 z-30 safe-top-pad glass-bar bg-gworld-bg/85 dark:bg-gworld-darkBg/85 border-b border-purple-100/80 dark:border-gworld-darkBorder">
+    <header class="sticky top-0 z-30 safe-top-pad glass-bar bg-gworld-bg/95 dark:bg-gworld-darkBg/95 border-b border-purple-100/80 dark:border-gworld-darkBorder">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <!-- Brand Mark & Welcome Greeting -->
             <div class="flex items-center gap-3">
@@ -170,8 +62,8 @@
 
             <!-- Hero Net Worth & Cashflow Squircle Card -->
             <section class="bg-gradient-to-br from-violet-600 via-indigo-600 to-purple-800 text-white rounded-squircle p-6 shadow-xl shadow-violet-700/20 relative overflow-hidden space-y-5">
-                <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
-                <div class="absolute -left-10 -bottom-12 w-36 h-36 rounded-full bg-fuchsia-400/20 blur-2xl pointer-events-none"></div>
+                <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-white/10 pointer-events-none"></div>
+                <div class="absolute -left-10 -bottom-12 w-36 h-36 rounded-full bg-fuchsia-400/15 pointer-events-none"></div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 relative z-10">
                     <div>
@@ -179,13 +71,13 @@
                         <h2 id="heroNetBalance" class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">₹0</h2>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button onclick="openTxSheet('expense')" class="px-3 py-2 rounded-2xl bg-rose-500/25 hover:bg-rose-500/35 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1 transition">
+                        <button onclick="openTxSheet('expense')" class="px-3 py-2 rounded-2xl bg-rose-500/25 hover:bg-rose-500/35 text-white text-xs font-bold flex items-center gap-1 transition">
                             <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i> Expense
                         </button>
-                        <button onclick="openTxSheet('income')" class="px-3 py-2 rounded-2xl bg-emerald-500/25 hover:bg-emerald-500/35 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1 transition">
+                        <button onclick="openTxSheet('income')" class="px-3 py-2 rounded-2xl bg-emerald-500/25 hover:bg-emerald-500/35 text-white text-xs font-bold flex items-center gap-1 transition">
                             <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Income
                         </button>
-                        <button onclick="openTxSheet('transfer')" class="px-3 py-2 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1 transition">
+                        <button onclick="openTxSheet('transfer')" class="px-3 py-2 rounded-2xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1 transition">
                             <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Transfer
                         </button>
                     </div>
@@ -677,7 +569,7 @@
     <!-- ===================================================================== -->
     <!-- FLOATING BOTTOM NAVIGATION BAR                                        -->
     <!-- ===================================================================== -->
-    <nav class="fixed safe-bottom-nav left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-lg glass-bar bg-white/90 dark:bg-gworld-darkCard/90 border border-purple-100 dark:border-gworld-darkBorder rounded-full px-3 py-2 shadow-2xl shadow-violet-950/15 flex items-center justify-between">
+    <nav class="fixed safe-bottom-nav left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-lg glass-bar bg-white/95 dark:bg-gworld-darkCard/95 border border-purple-100 dark:border-gworld-darkBorder rounded-full px-3 py-2 shadow-2xl shadow-violet-950/15 flex items-center justify-between">
         <button onclick="switchTab('home')" id="nav-home" class="nav-item flex flex-col items-center justify-center px-3 py-1 rounded-full text-violet-600 dark:text-violet-400 font-bold transition">
             <i data-lucide="home" class="w-5 h-5"></i>
             <span class="text-[10px] mt-0.5">Home</span>
@@ -688,7 +580,7 @@
             <span class="text-[10px] mt-0.5">Jars</span>
         </button>
 
-        <button onclick="openTxSheet('expense')" class="w-13 h-13 -mt-6 rounded-2xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 text-white p-3.5 shadow-xl shadow-violet-600/35 hover:scale-105 active:scale-95 transition flex items-center justify-center" aria-label="Quick Add Transaction">
+        <button onclick="openTxSheet('expense')" class="w-14 h-14 -mt-6 rounded-2xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 text-white p-3.5 shadow-xl shadow-violet-600/35 hover:scale-105 active:scale-95 transition flex items-center justify-center" aria-label="Quick Add Transaction">
             <i data-lucide="plus" class="w-6 h-6 stroke-[2.75]"></i>
         </button>
 
@@ -706,7 +598,7 @@
     <!-- ===================================================================== -->
     <!-- BOTTOM SHEET MODAL 1: NEW ENTRY + INBUILT CALCULATOR KEYBOARD         -->
     <!-- ===================================================================== -->
-    <div id="txSheetModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4">
+    <div id="txSheetModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/65 sm:p-4">
         <div class="bg-white dark:bg-gworld-darkCard w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-6 safe-bottom-sheet border-t sm:border border-purple-100 dark:border-gworld-darkBorder shadow-2xl space-y-3.5 animate-sheet max-h-[92vh] overflow-y-auto">
             <div class="w-10 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 mx-auto sm:hidden"></div>
 
@@ -823,7 +715,7 @@
     <!-- ===================================================================== -->
     <!-- MODAL 1B: CATEGORY & SUB-CATEGORY PICKER + EDITOR                     -->
     <!-- ===================================================================== -->
-    <div id="categoryPickerModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4">
+    <div id="categoryPickerModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/65 sm:p-4">
         <div class="bg-white dark:bg-gworld-darkCard w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-6 safe-bottom-sheet border-t sm:border border-purple-100 dark:border-gworld-darkBorder shadow-2xl space-y-4 animate-sheet max-h-[88vh] flex flex-col">
             <div class="flex items-center justify-between gap-2">
                 <div>
@@ -864,7 +756,7 @@
     <!-- ===================================================================== -->
     <!-- MODAL 2: ADD / EDIT ACCOUNT (WITH ASSET/LIABILITY GROUPS)             -->
     <!-- ===================================================================== -->
-    <div id="accountModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div id="accountModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-4">
         <div class="bg-white dark:bg-gworld-darkCard w-full max-w-md rounded-squircle p-6 border border-purple-100 dark:border-gworld-darkBorder shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
                 <h3 id="accountModalTitle" class="text-lg font-extrabold">Add Account</h3>
@@ -940,7 +832,7 @@
     <!-- ===================================================================== -->
     <!-- MODAL 3: CREATE / EDIT JAR (GOALS & SAVINGS)                          -->
     <!-- ===================================================================== -->
-    <div id="jarModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div id="jarModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-4">
         <div class="bg-white dark:bg-gworld-darkCard w-full max-w-md rounded-squircle p-6 border border-purple-100 dark:border-gworld-darkBorder shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
                 <h3 id="jarModalTitle" class="text-lg font-extrabold">Create Goal / Savings Jar</h3>
@@ -1001,7 +893,7 @@
     <!-- ===================================================================== -->
     <!-- MODAL 4: PAYDAY SPLIT ("FILL JARS" ENGINE)                            -->
     <!-- ===================================================================== -->
-    <div id="paydayModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div id="paydayModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-4">
         <div class="bg-white dark:bg-gworld-darkCard w-full max-w-lg rounded-squircle p-6 border border-purple-100 dark:border-gworld-darkBorder shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
             <div class="flex items-center justify-between">
                 <div>
@@ -1057,7 +949,7 @@
     <!-- ===================================================================== -->
     <!-- MODAL 5: DESTRUCTIVE ACTION CONFIRMATION                              -->
     <!-- ===================================================================== -->
-    <div id="dangerConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div id="dangerConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-4">
         <div class="bg-white dark:bg-gworld-darkCard w-full max-w-md rounded-squircle p-6 border border-rose-200 dark:border-rose-900/60 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3">
@@ -1099,7 +991,7 @@
     <!-- ===================================================================== -->
     <!-- MODAL 6: FIRST-TIME INSTALLATION SETUP (PERSONAL ONLY VS BOTH)        -->
     <!-- ===================================================================== -->
-    <div id="onboardingModeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+    <div id="onboardingModeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4">
         <div class="bg-white dark:bg-gworld-darkCard w-full max-w-md rounded-squircle p-6 border border-purple-100 dark:border-gworld-darkBorder shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center gap-3">
                 <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-violet-600/25 font-extrabold text-base shrink-0">
@@ -1252,6 +1144,7 @@
         }
 
         function injectPWAManifest() {
+            if (window.GworldNative) return;
             const manifest = {
                 name: '4Am Club — Personal & Business Finance',
                 short_name: '4Am Club',
@@ -1467,17 +1360,50 @@
             }
         }
 
+        let nativeSyncTimer = null;
+        let lastSavedPayload = '';
+
+        function flushNativeSnapshot(immediate = false) {
+            if (!window.GworldNative || typeof window.GworldNative.syncStateSnapshot !== 'function') return;
+            const payload = lastSavedPayload || JSON.stringify(state);
+            if (immediate) {
+                if (nativeSyncTimer) {
+                    clearTimeout(nativeSyncTimer);
+                    nativeSyncTimer = null;
+                }
+                try { window.GworldNative.syncStateSnapshot(payload); } catch (e) {}
+                return;
+            }
+            if (nativeSyncTimer) clearTimeout(nativeSyncTimer);
+            nativeSyncTimer = setTimeout(() => {
+                nativeSyncTimer = null;
+                try { window.GworldNative.syncStateSnapshot(lastSavedPayload || JSON.stringify(state)); } catch (e) {}
+            }, 400);
+        }
+
         function saveState() {
             try {
                 const payload = JSON.stringify(state);
+                lastSavedPayload = payload;
                 localStorage.setItem(STORAGE_KEY, payload);
-                if (window.GworldNative && typeof window.GworldNative.syncStateSnapshot === 'function') {
-                    window.GworldNative.syncStateSnapshot(payload);
-                }
+                flushNativeSnapshot(false);
             } catch (e) {
                 toast('Local storage limit reached. Export a JSON backup.', 'error');
             }
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                flushNativeSnapshot(true);
+            }
+        });
+
+        window.addEventListener('error', (ev) => {
+            console.error('4Am Club recovered error:', ev.message || ev.error);
+        });
+        window.addEventListener('unhandledrejection', (ev) => {
+            console.error('4Am Club recovered rejection:', ev.reason);
+        });
 
         function fmtMoney(val) {
             const cfg = CURRENCIES[state.currency] || CURRENCIES.INR;
